@@ -3,6 +3,13 @@ package edu.project.volunteer;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+
+import edu.project.volunteer.model.Account;
+import edu.project.volunteer.model.Event;
+import edu.project.volunteer.model.Shift;
+import edu.project.volunteer.repository.AccountRepository;
+import edu.project.volunteer.repository.EventRepository;
+import edu.project.volunteer.repository.ShiftRepository;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -41,7 +48,7 @@ class DemoData implements ApplicationRunner {
             Event cleanup = new Event(mira, "Lakeside Cleanup", "Environment",
                     "Help collect litter along the walking path. Gloves and bags are provided.",
                     "Lakeview Park, east gate");
-            cleanup.status = Event.Status.PUBLISHED;
+            cleanup.setStatus(Event.Status.PUBLISHED);
             events.save(cleanup);
             Instant start = clock.instant().plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
             shifts.save(new Shift(cleanup, "East trail team", start, start.plus(2, ChronoUnit.HOURS), 2));

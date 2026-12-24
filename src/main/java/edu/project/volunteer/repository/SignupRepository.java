@@ -1,11 +1,13 @@
-package edu.project.volunteer;
+package edu.project.volunteer.repository;
 
 import java.util.List;
 import java.util.Optional;
+
+import edu.project.volunteer.model.Signup;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-interface SignupRepository extends JpaRepository<Signup, Long> {
+public interface SignupRepository extends JpaRepository<Signup, Long> {
     long countByShiftIdAndStatus(long shiftId, Signup.Status status);
 
     boolean existsByShiftIdAndActiveVolunteerId(long shiftId, long volunteerId);

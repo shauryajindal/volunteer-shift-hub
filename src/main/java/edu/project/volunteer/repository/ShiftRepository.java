@@ -1,5 +1,6 @@
-package edu.project.volunteer;
+package edu.project.volunteer.repository;
 
+import edu.project.volunteer.model.Shift;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
@@ -8,7 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
-interface ShiftRepository extends JpaRepository<Shift, Long> {
+public interface ShiftRepository extends JpaRepository<Shift, Long> {
     interface Availability {
         Shift getShift();
         long getTaken();

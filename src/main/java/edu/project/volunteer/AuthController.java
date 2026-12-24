@@ -2,6 +2,8 @@ package edu.project.volunteer;
 
 import static edu.project.volunteer.ApiModels.*;
 
+import edu.project.volunteer.model.Account;
+import edu.project.volunteer.repository.AccountRepository;
 import jakarta.validation.Valid;
 import java.time.Clock;
 import java.time.Duration;
@@ -34,20 +36,20 @@ class AuthController {
     @PostMapping("/login")
     Token login(@Valid @RequestBody Login input) {
         Account account = accounts.findByUsername(input.username().strip()).orElse(null);
-        String hash = account == null ? dummyHash : account.passwordHash;
+        String hash = account == null ? dummyHash : account.getPasswordHash();
         if (!passwords.matches(input.password(), hash) || account == null) {
             throw new ApiErrors.Problem(HttpStatus.UNAUTHORIZED, "invalid_login", "Check your username and password.");
         }
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(SecurityConfig.ISSUER)
-                .subject(account.id.toString())
+                .subject(account.getId().toString())
                 .issuedAt(now)
                 .expiresAt(now.plus(TOKEN_LIFETIME))
-                .claim("roles", List.of(account.role.name()))
+                .claim("roles", List.of(account.getRole().name()))
                 .build();
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
         String token = encoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
-        return new Token(token, "Bearer", TOKEN_LIFETIME.toSeconds(), account.role);
+        return new Token(token, "Bearer", TOKEN_LIFETIME.toSeconds(), account.getRole());
     }
 }

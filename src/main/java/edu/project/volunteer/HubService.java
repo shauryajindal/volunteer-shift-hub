@@ -2,7 +2,7 @@ package edu.project.volunteer;
 
 import static edu.project.volunteer.ApiModels.*;
 import static edu.project.volunteer.ApiErrors.Problem;
-import static edu.project.volunteer.Signup.Status.*;
+import static edu.project.volunteer.model.Signup.Status.*;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -10,6 +10,9 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+
+import edu.project.volunteer.model.*;
+import edu.project.volunteer.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +51,7 @@ class HubService {
     @Transactional
     EventView publish(long organizerId, long eventId) {
         Event event = ownedEvent(organizerId, eventId);
-        event.status = Event.Status.PUBLISHED;
+        event.setStatus(Event.Status.PUBLISHED);
         return EventView.from(event);
     }
 
@@ -86,17 +89,17 @@ class HubService {
     @Transactional
     SignupView signUp(long volunteerId, long shiftId) {
         Shift shift = lockedShift(shiftId);
-        if (shift.event.status != Event.Status.PUBLISHED) {
+        if (shift.getEvent().getStatus() != Event.Status.PUBLISHED) {
             throw Problem.missing("Shift");
         }
         Instant now = clock.instant();
-        if (shift.status != Shift.Status.OPEN || !shift.startsAt.isAfter(now)) {
+        if (shift.getStatus() != Shift.Status.OPEN || !shift.getStartsAt().isAfter(now)) {
             throw Problem.conflict("shift_closed", "This shift is closed for sign-ups.");
         }
         if (signups.existsByShiftIdAndActiveVolunteerId(shiftId, volunteerId)) {
             throw Problem.conflict("already_signed_up", "You already have a place on this shift.");
         }
-        if (signups.countByShiftIdAndStatus(shiftId, CONFIRMED) >= shift.capacity) {
+        if (signups.countByShiftIdAndStatus(shiftId, CONFIRMED) >= shift.getCapacity()) {
             throw Problem.conflict("shift_full", "All places on this shift have been claimed.");
         }
         return SignupView.from(signups.save(new Signup(shift, account(volunteerId), now)));
@@ -107,11 +110,11 @@ class HubService {
         Shift shift = lockedShift(shiftId);
         Signup signup = signups.findByIdAndShiftIdAndVolunteerId(signupId, shiftId, volunteerId)
                 .orElseThrow(() -> Problem.missing("Sign-up"));
-        if (signup.status == CANCELLED_BY_VOLUNTEER) {
+        if (signup.getStatus() == CANCELLED_BY_VOLUNTEER) {
             return SignupView.from(signup);
         }
         Instant now = clock.instant();
-        if (signup.status != CONFIRMED || shift.status != Shift.Status.OPEN || !shift.startsAt.isAfter(now)) {
+        if (signup.getStatus() != CONFIRMED || shift.getStatus() != Shift.Status.OPEN || !shift.getStartsAt().isAfter(now)) {
             throw Problem.conflict("signup_closed", "This sign-up can no longer be withdrawn.");
         }
         signup.cancel(CANCELLED_BY_VOLUNTEER, now);
@@ -134,19 +137,19 @@ class HubService {
         Shift shift = lockedShift(shiftId);
         checkShiftOwner(organizerId, shift);
         Instant now = clock.instant();
-        if (shift.status == Shift.Status.CANCELLED) {
+        if (shift.getStatus() == Shift.Status.CANCELLED) {
             return ShiftView.from(shift, 0, now);
         }
-        if (shift.status != Shift.Status.OPEN) {
+        if (shift.getStatus() != Shift.Status.OPEN) {
             throw Problem.conflict("shift_closed", "Only an open shift can be cancelled.");
         }
 
-        shift.status = Shift.Status.CANCELLED;
-        String message = shift.event.title + " / " + shift.name + " has been cancelled.";
+        shift.setStatus(Shift.Status.CANCELLED);
+        String message = shift.getEvent().getTitle() + " / " + shift.getName() + " has been cancelled.";
         List<Signup> confirmed = signups.findByShiftIdAndStatus(shiftId, CONFIRMED);
         for (Signup signup : confirmed) {
             signup.cancel(CANCELLED_BY_ORGANIZER, now);
-            notifications.save(new Notification(signup.volunteer, shift, message, now));
+            notifications.save(new Notification(signup.getVolunteer(), shift, message, now));
         }
         return ShiftView.from(shift, 0, now);
     }
@@ -156,14 +159,14 @@ class HubService {
         Shift shift = lockedShift(shiftId);
         checkShiftOwner(organizerId, shift);
         Instant now = clock.instant();
-        if (shift.status == Shift.Status.COMPLETED) {
+        if (shift.getStatus() == Shift.Status.COMPLETED) {
             return ShiftView.from(shift, 0, now);
         }
-        if (shift.status != Shift.Status.OPEN || shift.event.status != Event.Status.PUBLISHED
-                || now.isBefore(shift.endsAt)) {
+        if (shift.getStatus() != Shift.Status.OPEN || shift.getEvent().getStatus() != Event.Status.PUBLISHED
+                || now.isBefore(shift.getEndsAt())) {
             throw Problem.conflict("shift_not_complete", "An open, published shift can be completed after it ends.");
         }
-        shift.status = Shift.Status.COMPLETED;
+        shift.setStatus(Shift.Status.COMPLETED);
         return ShiftView.from(shift, 0, now);
     }
 
@@ -181,7 +184,7 @@ class HubService {
     }
 
     private Event ownedEvent(long organizerId, long eventId) {
-        return events.findById(eventId).filter(event -> event.organizer.id == organizerId)
+        return events.findById(eventId).filter(event -> event.getOrganizer().getId() == organizerId)
                 .orElseThrow(() -> Problem.missing("Event"));
     }
 
@@ -190,7 +193,7 @@ class HubService {
     }
 
     private void checkShiftOwner(long organizerId, Shift shift) {
-        if (shift.event.organizer.id != organizerId) {
+        if (shift.getEvent().getOrganizer().getId() != organizerId) {
             throw Problem.missing("Shift");
         }
     }

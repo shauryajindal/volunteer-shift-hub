@@ -13,6 +13,11 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+
+import edu.project.volunteer.model.Event;
+import edu.project.volunteer.model.Shift;
+import edu.project.volunteer.repository.EventRepository;
+import edu.project.volunteer.repository.ShiftRepository;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -167,10 +172,10 @@ class VolunteerShiftHubTest {
         Instant now = Instant.now();
         Shift past = shifts.save(new Shift(event, "Morning table", now.minusSeconds(7200),
                 now.minusSeconds(3600), 2));
-        assertThat(post(signups(past.id), asha).checked(409).path("code").asText()).isEqualTo("shift_closed");
-        assertThat(post("/api/organizer/shifts/" + past.id + "/complete", organizer)
+        assertThat(post(signups(past.getId()), asha).checked(409).path("code").asText()).isEqualTo("shift_closed");
+        assertThat(post("/api/organizer/shifts/" + past.getId() + "/complete", organizer)
                 .checked(200).path("status").asText()).isEqualTo("COMPLETED");
-        assertThat(post("/api/organizer/shifts/" + past.id + "/cancel", organizer).status()).isEqualTo(409);
+        assertThat(post("/api/organizer/shifts/" + past.getId() + "/cancel", organizer).status()).isEqualTo(409);
     }
 
     private Reply raceSignup(CountDownLatch ready, CountDownLatch start, long shift, String token) throws Exception {

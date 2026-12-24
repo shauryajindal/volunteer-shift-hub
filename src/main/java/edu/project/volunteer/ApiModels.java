@@ -1,5 +1,6 @@
 package edu.project.volunteer;
 
+import edu.project.volunteer.model.*;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
 
@@ -24,8 +25,8 @@ final class ApiModels {
     record EventView(long id, String title, String cause, String description, String location,
                      Event.Status status) {
         static EventView from(Event event) {
-            return new EventView(event.id, event.title, event.cause, event.description,
-                    event.location, event.status);
+            return new EventView(event.getId(), event.getTitle(), event.getCause(), event.getDescription(),
+                    event.getLocation(), event.getStatus());
         }
     }
 
@@ -33,12 +34,12 @@ final class ApiModels {
                      int capacity, long openPlaces, Shift.Status status) {
         static ShiftView from(Shift shift, long taken, Instant now) {
             long openPlaces = 0;
-            if (shift.status == Shift.Status.OPEN && shift.event.status == Event.Status.PUBLISHED
-                    && shift.startsAt.isAfter(now)) {
-                openPlaces = shift.capacity - taken;
+            if (shift.getStatus() == Shift.Status.OPEN && shift.getEvent().getStatus() == Event.Status.PUBLISHED
+                    && shift.getStartsAt().isAfter(now)) {
+                openPlaces = shift.getCapacity() - taken;
             }
-            return new ShiftView(shift.id, EventView.from(shift.event), shift.name, shift.startsAt,
-                    shift.endsAt, shift.capacity, openPlaces, shift.status);
+            return new ShiftView(shift.getId(), EventView.from(shift.getEvent()), shift.getName(), shift.getStartsAt(),
+                    shift.getEndsAt(), shift.getCapacity(), openPlaces, shift.getStatus());
         }
     }
 
@@ -47,17 +48,17 @@ final class ApiModels {
                       Shift.Status shiftStatus, Signup.Status status, Instant signedUpAt,
                       Instant cancelledAt) {
         static SignupView from(Signup signup) {
-            Shift shift = signup.shift;
-            return new SignupView(signup.id, shift.id, shift.event.id, shift.event.title,
-                    shift.name, signup.volunteer.username, shift.event.location, shift.startsAt,
-                    shift.endsAt, shift.status, signup.status, signup.signedUpAt, signup.cancelledAt);
+            Shift shift = signup.getShift();
+            return new SignupView(signup.getId(), shift.getId(), shift.getEvent().getId(), shift.getEvent().getTitle(),
+                    shift.getName(), signup.getVolunteer().getUsername(), shift.getEvent().getLocation(), shift.getStartsAt(),
+                    shift.getEndsAt(), shift.getStatus(), signup.getStatus(), signup.getSignedUpAt(), signup.getCancelledAt());
         }
     }
 
     record NotificationView(long id, long shiftId, String message, Instant createdAt) {
         static NotificationView from(Notification notification) {
-            return new NotificationView(notification.id, notification.shift.id,
-                    notification.message, notification.createdAt);
+            return new NotificationView(notification.getId(), notification.getShift().getId(),
+                    notification.getMessage(), notification.getCreatedAt());
         }
     }
 }
